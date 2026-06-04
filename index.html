@@ -961,6 +961,213 @@ const SW = {
   sw: ['swam', 'sweater', 'swim', 'sweet'],
   tr: ['traditional', 'train', 'travel', 'try', 'turkey']
 };
+const getUPh = (g, us) => {
+  const result = new Set();
+  (us || []).forEach(u => {
+    const info = UD[g] && UD[g][u];
+    if (info && info.ph) info.ph.forEach(p => result.add(p));
+  });
+  return [...result];
+};
+const ENDING_PH = new Set(['ck', 'ng', 'x']);
+function shuf(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const XPOS3 = [17, 50, 83];
+const XPOS4 = [12, 37, 63, 88];
+const STRUCT_GROUPS = {
+  a: 1,
+  e: 1,
+  i: 1,
+  o: 1,
+  u: 1,
+  'a_e': 2,
+  'i_e': 2,
+  'o_e': 2,
+  ee: 3,
+  oo: 3,
+  ai: 8,
+  ay: 8,
+  ea: 8,
+  ue: 8,
+  b: 4,
+  c: 4,
+  d: 4,
+  f: 4,
+  g: 4,
+  h: 4,
+  j: 4,
+  k: 4,
+  l: 4,
+  m: 4,
+  n: 4,
+  p: 4,
+  r: 4,
+  s: 4,
+  t: 4,
+  v: 4,
+  w: 4,
+  x: 4,
+  y: 4,
+  z: 4,
+  sh: 5,
+  ch: 5,
+  th: 5,
+  wh: 5,
+  qu: 5,
+  ph: 5,
+  bl: 6,
+  br: 6,
+  dr: 6,
+  fl: 6,
+  fr: 6,
+  gl: 6,
+  gr: 6,
+  pl: 6,
+  pr: 6,
+  sk: 6,
+  sl: 6,
+  sm: 6,
+  sn: 6,
+  sp: 6,
+  st: 6,
+  sw: 6,
+  tr: 6,
+  ck: 7,
+  ng: 7
+};
+function getSpecialX(items) {
+  const xs = items.map(i => i.xPct).sort((a, b) => a - b);
+  if (!xs.length) return 15 + Math.random() * 70;
+  const bounds = [5, ...xs, 95];
+  const gaps = [];
+  for (let i = 0; i < bounds.length - 1; i++) {
+    const size = bounds[i + 1] - bounds[i];
+    if (size >= 14) gaps.push({
+      mid: (bounds[i] + bounds[i + 1]) / 2,
+      size
+    });
+  }
+  if (!gaps.length) return 15 + Math.random() * 70;
+  gaps.sort((a, b) => b.size - a.size);
+  const top = gaps.slice(0, Math.min(2, gaps.length));
+  const g = top[Math.floor(Math.random() * top.length)];
+  return Math.max(6, Math.min(94, g.mid));
+}
+const PH_WORD = {
+  a: 'apple',
+  e: 'egg',
+  i: 'ink',
+  o: 'orange',
+  u: 'up',
+  'a_e': 'name',
+  'i_e': 'bike',
+  'o_e': 'home',
+  ue: 'blue',
+  ai: 'raining',
+  ay: 'day',
+  ea: 'beach',
+  ee: 'bee',
+  oa: 'boat',
+  oo: 'book',
+  b: 'ball',
+  c: 'cat',
+  d: 'dog',
+  f: 'fish',
+  g: 'go',
+  h: 'hello',
+  j: 'jump',
+  k: 'kite',
+  l: 'lemon',
+  m: 'mom',
+  n: 'name',
+  p: 'pig',
+  r: 'run',
+  s: 'sun',
+  t: 'tiger',
+  v: 'violin',
+  w: 'wind',
+  x: 'fox',
+  y: 'yellow',
+  z: 'zoo',
+  sh: 'she',
+  ch: 'chicken',
+  th: 'this',
+  wh: 'what',
+  ck: 'kick',
+  ng: 'ring',
+  qu: 'queen',
+  ph: 'phone',
+  bl: 'black',
+  br: 'bread',
+  dr: 'dream',
+  fl: 'flower',
+  fr: 'friend',
+  gl: 'glasses',
+  gr: 'green',
+  pl: 'play',
+  pr: 'pretty',
+  sk: 'skate',
+  sl: 'sleepy',
+  sm: 'small',
+  sn: 'snowing',
+  sp: 'spell',
+  st: 'star',
+  sw: 'swim',
+  tr: 'train'
+};
+const STARS = Array.from({
+  length: 70
+}, (_, i) => ({
+  x: parseFloat(((i * 137.508 + 17) % 100).toFixed(1)),
+  y: parseFloat(((i * 97.333 + 11) % 100).toFixed(1)),
+  s: 0.5 + Math.random() * 1.5,
+  o: 0.2 + Math.random() * 0.6
+}));
+let _curAudio = null;
+let _itemId = 0;
+function stopAllAudio() {
+  try {
+    window.speechSynthesis.cancel();
+  } catch (e) {}
+  if (_curAudio) {
+    try {
+      _curAudio.pause();
+      _curAudio.src = '';
+    } catch (e) {}
+    _curAudio = null;
+  }
+}
+function tts(text, rate) {
+  try {
+    window.speechSynthesis.cancel();
+    setTimeout(() => {
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = rate || 0.85;
+        u.pitch = 1.0;
+        u.volume = 1.0;
+        const voices = window.speechSynthesis.getVoices();
+        const en = voices.find(v => v.lang.startsWith('en-') && v.localService) || voices.find(v => v.lang.startsWith('en-')) || voices.find(v => v.lang.startsWith('en'));
+        if (en) u.voice = en;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }, 60);
+  } catch (e) {}
+}
+function playWordAudio(word, fallback, rate) {
+  stopAllAudio();
+  tts(fallback || word, rate || 0.85);
+}
+function playQ(q) {
+  if (!q) return;
+  playWordAudio(q.ttsText, q.ttsText, q.slow ? 0.75 : 0.9);
+}
 const VOWEL_PH = new Set(['a', 'e', 'i', 'o', 'u', 'a_e', 'i_e', 'o_e', 'ue', 'ai', 'ay', 'ea', 'ee', 'oa', 'oo']);
 function makeQ(aph, level, gs) {
   const n = level === 'high' ? 4 : 3;
@@ -4220,10 +4427,6 @@ function DBtn({
       ...(style || {})
     }
   }, children);
-}
-function playWordAudio(word, fallback, rate) {
-  stopAllAudio();
-  tts(fallback || word, rate || 0.85);
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
